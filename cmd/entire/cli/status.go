@@ -15,6 +15,7 @@ import (
 	"github.com/entireio/cli/cmd/entire/cli/paths"
 	"github.com/entireio/cli/cmd/entire/cli/session"
 	"github.com/entireio/cli/cmd/entire/cli/settings"
+	"github.com/entireio/cli/cmd/entire/cli/strategy"
 	"github.com/entireio/cli/cmd/entire/cli/stringutil"
 
 	"github.com/spf13/cobra"
@@ -126,31 +127,21 @@ func runStatusDetailed(w io.Writer, settingsPath, localSettingsPath string, proj
 }
 
 // formatSettingsStatusShort formats a short settings status line.
-// Output format: "Enabled (manual-commit)" or "Disabled (auto-commit)"
+// Output format: "Enabled (manual-commit)" or "Disabled (manual-commit)"
 func formatSettingsStatusShort(settings *EntireSettings) string {
-	displayName := settings.Strategy
-	if dn, ok := strategyInternalToDisplay[settings.Strategy]; ok {
-		displayName = dn
-	}
-
 	if settings.Enabled {
-		return fmt.Sprintf("Enabled (%s)", displayName)
+		return fmt.Sprintf("Enabled (%s)", strategy.StrategyNameManualCommit)
 	}
-	return fmt.Sprintf("Disabled (%s)", displayName)
+	return fmt.Sprintf("Disabled (%s)", strategy.StrategyNameManualCommit)
 }
 
 // formatSettingsStatus formats a settings status line with source prefix.
-// Output format: "Project, enabled (manual-commit)" or "Local, disabled (auto-commit)"
+// Output format: "Project, enabled (manual-commit)" or "Local, disabled (manual-commit)"
 func formatSettingsStatus(prefix string, settings *EntireSettings) string {
-	displayName := settings.Strategy
-	if dn, ok := strategyInternalToDisplay[settings.Strategy]; ok {
-		displayName = dn
-	}
-
 	if settings.Enabled {
-		return fmt.Sprintf("%s, enabled (%s)", prefix, displayName)
+		return fmt.Sprintf("%s, enabled (%s)", prefix, strategy.StrategyNameManualCommit)
 	}
-	return fmt.Sprintf("%s, disabled (%s)", prefix, displayName)
+	return fmt.Sprintf("%s, disabled (%s)", prefix, strategy.StrategyNameManualCommit)
 }
 
 // timeAgo formats a time as a human-readable relative duration.
