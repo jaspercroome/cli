@@ -22,22 +22,22 @@ func BenchmarkNewBenchRepo_Large(b *testing.B) {
 }
 
 func BenchmarkSeedShadowBranch(b *testing.B) {
-	repo := NewBenchRepo(b, RepoOpts{FileCount: 10})
-	sessionID := repo.CreateSessionState(b, SessionOpts{})
-
-	b.ResetTimer()
 	for b.Loop() {
-		// Each iteration seeds a fresh shadow branch
-		// (will append to existing, but that's fine for benchmarking)
+		b.StopTimer()
+		repo := NewBenchRepo(b, RepoOpts{FileCount: 10})
+		sessionID := repo.CreateSessionState(b, SessionOpts{})
+		b.StartTimer()
+
 		repo.SeedShadowBranch(b, sessionID, 5, 3)
 	}
 }
 
 func BenchmarkSeedMetadataBranch(b *testing.B) {
-	repo := NewBenchRepo(b, RepoOpts{FileCount: 10})
-
-	b.ResetTimer()
 	for b.Loop() {
+		b.StopTimer()
+		repo := NewBenchRepo(b, RepoOpts{FileCount: 10})
+		b.StartTimer()
+
 		repo.SeedMetadataBranch(b, 10)
 	}
 }
