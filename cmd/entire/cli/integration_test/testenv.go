@@ -320,12 +320,8 @@ func (env *TestEnv) initEntireInternal(strategyName string, agentName agent.Agen
 
 	// Write settings.json
 	settings := map[string]any{
-		"strategy":  strategyName,
+		"enabled":   true,
 		"local_dev": true, // Note: git-triggered hooks won't work (path is relative); tests call hooks via getTestBinary() instead
-	}
-	// Only add agent if specified (otherwise defaults to claude-code)
-	if agentName != "" {
-		settings["agent"] = string(agentName)
 	}
 	if strategyOptions != nil {
 		settings["strategy_options"] = strategyOptions
