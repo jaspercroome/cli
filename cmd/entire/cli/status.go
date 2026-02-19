@@ -77,14 +77,15 @@ func runStatus(w io.Writer, detailed bool) error {
 	}
 
 	// Short output: just show the effective/merged state
-	settings, err := LoadEntireSettings()
+	s, err := LoadEntireSettings()
 	if err != nil {
 		return fmt.Errorf("failed to load settings: %w", err)
 	}
 
-	fmt.Fprintln(w, formatSettingsStatusShort(settings))
+	fmt.Fprintln(w, formatSettingsStatusShort(s))
+	settings.WriteDeprecatedStrategyWarnings(w)
 
-	if settings.Enabled {
+	if s.Enabled {
 		writeActiveSessions(w)
 	}
 
@@ -99,6 +100,7 @@ func runStatusDetailed(w io.Writer, settingsPath, localSettingsPath string, proj
 		return fmt.Errorf("failed to load settings: %w", err)
 	}
 	fmt.Fprintln(w, formatSettingsStatusShort(effectiveSettings))
+	settings.WriteDeprecatedStrategyWarnings(w)
 	fmt.Fprintln(w) // blank line
 
 	// Show project settings if it exists
