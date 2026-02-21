@@ -30,6 +30,9 @@ type Agent interface {
 	// Description returns a human-readable description for UI
 	Description() string
 
+	// IsPreview returns whether the agent integration is in preview or stable
+	IsPreview() bool
+
 	// DetectPresence checks if this agent is configured in the repository
 	DetectPresence() (bool, error)
 
@@ -65,15 +68,6 @@ type Agent interface {
 	ReassembleTranscript(chunks [][]byte) ([]byte, error)
 
 	// --- Legacy methods (will move to optional interfaces in Phase 4) ---
-
-	// GetHookConfigPath returns path to hook config file (empty if none).
-	GetHookConfigPath() string
-
-	// SupportsHooks returns true if agent supports lifecycle hooks.
-	SupportsHooks() bool
-
-	// ParseHookInput parses hook callback input from stdin.
-	ParseHookInput(hookType HookType, reader io.Reader) (*HookInput, error)
 
 	// GetSessionID extracts session ID from hook input.
 	GetSessionID(input *HookInput) string
@@ -111,19 +105,6 @@ type HookSupport interface {
 
 	// AreHooksInstalled checks if hooks are currently installed
 	AreHooksInstalled() bool
-
-	// GetSupportedHooks returns the hook types this agent supports
-	GetSupportedHooks() []HookType
-}
-
-// HookHandler is implemented by agents that define their own hook vocabulary.
-// HookNames() is now part of the core Agent interface.
-// This interface is kept for backward compatibility during migration.
-type HookHandler interface {
-	Agent
-
-	// GetHookNames returns the hook verbs this agent supports.
-	GetHookNames() []string
 }
 
 // FileWatcher is implemented by agents that use file-based detection.

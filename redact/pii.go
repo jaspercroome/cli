@@ -68,7 +68,7 @@ func getPIIConfig() *PIIConfig {
 
 // Pre-compiled builtin PII regexes.
 var (
-	emailRegex   = regexp.MustCompile(`\b[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b`)
+	emailRegex = regexp.MustCompile(`\b[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b`)
 	// phoneRegex uses three branches to avoid false-positives on dotted-decimal
 	// strings like version numbers (1.234.567.8901) and IPs (192.168.001.0001).
 	// Dots are only allowed as separators when preceded by +1 (unambiguous intl prefix).

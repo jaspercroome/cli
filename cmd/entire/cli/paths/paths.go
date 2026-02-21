@@ -30,6 +30,7 @@ const (
 	MetadataFileName         = "metadata.json"
 	CheckpointFileName       = "checkpoint.json"
 	ContentHashFileName      = "content_hash.txt"
+	ExportDataFileName       = "export.json"
 	SettingsFileName         = "settings.json"
 )
 
@@ -98,16 +99,6 @@ func ClearRepoRootCache() {
 	repoRootCache = ""
 	repoRootCacheDir = ""
 	repoRootMu.Unlock()
-}
-
-// RepoRootOr returns the git repository root directory, or the current directory
-// if not inside a git repository. This is useful for functions that need a fallback.
-func RepoRootOr(fallback string) string {
-	root, err := RepoRoot()
-	if err != nil {
-		return fallback
-	}
-	return root
 }
 
 // AbsPath returns the absolute path for a relative path within the repository.
