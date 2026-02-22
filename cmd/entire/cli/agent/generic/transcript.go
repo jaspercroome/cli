@@ -29,7 +29,7 @@ func extractModifiedFilesFromJSONL(data []byte) []string {
 		}
 
 		if len(bytes.TrimSpace(lineBytes)) > 0 {
-			for _, f := range extractFilesFromLine(lineBytes) {
+			for _, f := range extractFilesFromLine(lineBytes, maxWalkDepth) {
 				if !seen[f] {
 					seen[f] = true
 					files = append(files, f)
@@ -45,16 +45,19 @@ func extractModifiedFilesFromJSONL(data []byte) []string {
 	return files
 }
 
+// maxWalkDepth limits recursion when walking JSON for file paths.
+const maxWalkDepth = 10
+
 // extractFilesFromLine attempts to extract file paths from a single JSONL line.
 // It walks the JSON structure looking for tool-related objects with file path fields.
-func extractFilesFromLine(line []byte) []string {
+func extractFilesFromLine(line []byte, depth int) []string {
 	var obj map[string]interface{}
 	if err := json.Unmarshal(line, &obj); err != nil {
 		return nil
 	}
 
 	var files []string
-	walkForFiles(obj, &files)
+	walkForFiles(obj, &files, depth)
 	return files
 }
 
@@ -63,7 +66,11 @@ var filePathKeys = []string{"file_path", "path", "file", "filename"}
 
 // walkForFiles recursively walks a JSON object looking for file path fields
 // in objects that appear to be tool calls or tool inputs.
-func walkForFiles(obj map[string]interface{}, files *[]string) {
+// depth limits recursion to prevent stack overflow on deeply nested JSON.
+func walkForFiles(obj map[string]interface{}, files *[]string, depth int) {
+	if depth <= 0 {
+		return
+	}
 	// Check if this object has a tool-related context
 	if hasToolContext(obj) {
 		for _, key := range filePathKeys {
@@ -105,11 +112,11 @@ func walkForFiles(obj map[string]interface{}, files *[]string) {
 		case []interface{}:
 			for _, item := range val {
 				if m, ok := item.(map[string]interface{}); ok {
-					walkForFiles(m, files)
+					walkForFiles(m, files, depth-1)
 				}
 			}
 		case map[string]interface{}:
-			walkForFiles(val, files)
+			walkForFiles(val, files, depth-1)
 		}
 	}
 }

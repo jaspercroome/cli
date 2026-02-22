@@ -8,6 +8,7 @@
 package generic
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -75,8 +76,15 @@ func (a *GenericAgent) Description() string {
 	return "Generic adapter for JSONL-transcript-producing coding agents"
 }
 
-func (a *GenericAgent) IsPreview() bool         { return true }
-func (a *GenericAgent) ProtectedDirs() []string { return nil }
+func (a *GenericAgent) IsPreview() bool { return true }
+
+func (a *GenericAgent) ProtectedDirs() []string {
+	cfg, err := a.loadOrCachedConfig()
+	if err != nil || len(cfg.ProtectedDirs) == 0 {
+		return nil
+	}
+	return cfg.ProtectedDirs
+}
 
 // DetectPresence returns true if a `.entire/generic.json` config file exists
 // or if the configured transcript directory exists.
@@ -179,7 +187,11 @@ func (a *GenericAgent) WriteSession(session *agent.AgentSession) error {
 }
 
 func (a *GenericAgent) FormatResumeCommand(sessionID string) string {
-	return fmt.Sprintf("# Resume session %s (check agent-specific docs)", sessionID)
+	cfg, err := a.loadOrCachedConfig()
+	if err != nil {
+		return fmt.Sprintf("# Resume session %s", sessionID)
+	}
+	return strings.ReplaceAll(cfg.ResumeCommand, "{session_id}", sessionID)
 }
 
 // --- FileWatcher ---
@@ -231,21 +243,21 @@ func (a *GenericAgent) extractSessionID(path string, cfg *Config) string {
 	return strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 }
 
-// extractFieldFromFirstLine reads the first line of a JSONL file and extracts a string field.
+// extractFieldFromFirstLine reads only the first line of a JSONL file and extracts a string field.
 func extractFieldFromFirstLine(path string, fieldName string) string {
-	data, err := os.ReadFile(path) //nolint:gosec // Path from file watcher
+	f, err := os.Open(path) //nolint:gosec // Path from file watcher
 	if err != nil {
 		return ""
 	}
-	// Find first newline
-	idx := strings.IndexByte(string(data), '\n')
-	firstLine := string(data)
-	if idx >= 0 {
-		firstLine = string(data[:idx])
+	defer f.Close()
+
+	scanner := bufio.NewScanner(f)
+	if !scanner.Scan() {
+		return ""
 	}
 
 	var obj map[string]interface{}
-	if err := json.Unmarshal([]byte(firstLine), &obj); err != nil {
+	if err := json.Unmarshal(scanner.Bytes(), &obj); err != nil {
 		return ""
 	}
 	if v, ok := obj[fieldName]; ok {

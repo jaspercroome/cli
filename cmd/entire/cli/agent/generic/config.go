@@ -13,7 +13,7 @@ const configFileName = "generic.json"
 // It is loaded from `.entire/generic.json` in the repository root.
 type Config struct {
 	// TranscriptDir is the directory where session transcripts are stored.
-	// Supports ~ expansion and environment variables.
+	// Supports ~ expansion and $ENV variable expansion.
 	TranscriptDir string `json:"transcript_dir"`
 
 	// TranscriptPattern is a glob pattern for matching transcript files (e.g., "*.jsonl").
@@ -27,6 +27,13 @@ type Config struct {
 	// "filename" (default): use the filename without extension.
 	// "field:<name>": extract from a JSON field in the first JSONL line (e.g., "field:id").
 	SessionIDFrom string `json:"session_id_from"`
+
+	// ResumeCommand is a template for the resume command. Use {session_id} as placeholder.
+	// Defaults to a comment if not set.
+	ResumeCommand string `json:"resume_command"`
+
+	// ProtectedDirs lists repo-relative directories that should not be modified during rewind.
+	ProtectedDirs []string `json:"protected_dirs"`
 }
 
 // loadConfig reads the generic agent config from .entire/generic.json at the given repo root.
@@ -50,12 +57,20 @@ func loadConfig(repoRoot string) (*Config, error) {
 		cfg.SessionIDFrom = "filename"
 	}
 
+	// Expand environment variables
+	cfg.TranscriptDir = os.ExpandEnv(cfg.TranscriptDir)
+
 	// Expand ~ in transcript dir
-	if len(cfg.TranscriptDir) > 0 && cfg.TranscriptDir[0] == '~' {
+	if len(cfg.TranscriptDir) > 1 && cfg.TranscriptDir[0] == '~' && cfg.TranscriptDir[1] == '/' {
 		home, err := os.UserHomeDir()
 		if err == nil {
-			cfg.TranscriptDir = filepath.Join(home, cfg.TranscriptDir[1:])
+			cfg.TranscriptDir = filepath.Join(home, cfg.TranscriptDir[2:])
 		}
+	}
+
+	// ResumeCommand default
+	if cfg.ResumeCommand == "" {
+		cfg.ResumeCommand = "# Resume session {session_id} (check agent-specific docs)"
 	}
 
 	return &cfg, nil
